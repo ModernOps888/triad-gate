@@ -1,0 +1,4 @@
+/target
+/.triad_scratch
+/results/*.json
+/results/*.jsonl

@@ -1,0 +1,32 @@
+[package]
+name = "triad-gate"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+authors = ["Bart Chmiel <ModernOps888>"]
+repository = "https://github.com/ModernOps888/triad-gate"
+readme = "README.md"
+description = "Lightweight, zero-coupling open-source orchestration interface, ablation/cross-poisoning benchmark harness, and unified control-plane GUI for ChronoFact, Project SPINE, and Custodian Seal."
+keywords = ["verification", "orchestrator", "mcp", "benchmark", "security"]
+categories = ["development-tools::testing", "command-line-utilities"]
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[dependencies]
+anyhow = "1.0"
+axum = "0.8"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.5", features = ["derive"] }
+hex = "0.4"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tempfile = "3.14"
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time", "sync", "signal", "process", "io-util", "io-std"] }
+
+[dev-dependencies]
+proptest = "1"

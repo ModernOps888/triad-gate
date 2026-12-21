@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Triad Gate — Unified Verification Control Plane</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 44'%3E%3Crect width='44' height='44' rx='9' fill='%23151412'/%3E%3Cpolygon points='22,7 36,33 8,33' fill='none' stroke='%23C6A259' stroke-width='2.2'/%3E%3Ccircle cx='22' cy='24' r='3.5' fill='%23F7F4EE'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="shell">
+    <!-- SLIM LEFT NAVIGATION RAIL -->
+    <aside class="rail" aria-label="Primary Navigation">
+      <div class="brand">
+        <svg class="crest" viewBox="0 0 44 44" aria-hidden="true">
+          <circle cx="22" cy="22" r="20" fill="none" stroke="#9A7B3E" stroke-width="1.5" />
+          <polygon points="22,8 35,31 9,31" fill="none" stroke="#151412" stroke-width="1.5" />
+          <circle cx="22" cy="8" r="2.6" fill="#176A45" />
+          <circle cx="35" cy="31" r="2.6" fill="#A85F10" />
+          <circle cx="9" cy="31" r="2.6" fill="#9A7B3E" />
+          <circle cx="22" cy="23" r="2.8" fill="#151412" />
+        </svg>
+        <div>
+          <div class="brand-name">TRIAD GATE</div>
+          <div class="brand-sub" id="brand-ver">Control Plane v0.1.0</div>
+        </div>
+      </div>
+
+      <div class="rail-label">CONTROL VIEWS</div>
+      <nav class="rail-nav" role="tablist">
+        <button class="nav-btn active" data-view="overview" role="tab" aria-selected="true">
+          <span class="dot"></span>
+          <span>Triad Overview</span>
+          <span class="badge" id="nav-badge-cases">--</span>
+        </button>
+        <button class="nav-btn" data-view="assay" role="tab" aria-selected="false">
+          <span class="dot"></span>
+          <span>Unified Assay</span>
+          <span class="badge" id="nav-badge-runs">0</span>
+        </button>
+        <button class="nav-btn" data-view="bench" role="tab" aria-selected="false">
+          <span class="dot"></span>
+          <span>Ablation &amp; Bench</span>
+          <span class="badge">8 Modes</span>
+        </button>
+        <button class="nav-btn" data-view="provenance" role="tab" aria-selected="false">
+          <span class="dot"></span>
+          <span>Pillars &amp; Proofs</span>
+          <span class="badge">SHA256</span>
+        </button>
+      </nav>
+
+      <div class="rail-label">INDEPENDENT PILLARS</div>
+      <div class="rail-pillars" id="rail-pillars">
+        <div class="rail-pill-row">
+          <span class="led pending" id="led-cf"></span>
+          <span class="rp-name">ChronoFact</span>
+          <span class="rp-code mono">CF</span>
+        </div>
+        <div class="rail-pill-row">
+          <span class="led pending" id="led-sp"></span>
+          <span class="rp-name">SPINE</span>
+          <span class="rp-code mono">SP</span>
+        </div>
+        <div class="rail-pill-row">
+          <span class="led pending" id="led-cs"></span>
+          <span class="rp-name">Custodian Seal</span>
+          <span class="rp-code mono">CS</span>
+        </div>
+      </div>
+
+      <div class="rail-foot">
+        <button type="button" class="btn-secondary btn-full" id="btn-refresh-status">Re-Probe Binaries</button>
+        <div class="rail-hint">Zero-coupling interface &bull; 127.0.0.1</div>
+      </div>
+    </aside>
+
+    <!-- MAIN INSTRUMENT WORKSPACE -->
+    <div class="workspace">
+      <header class="topbar">
+        <div>
+          <h1 class="top-title" id="top-title">Triad Overview</h1>
+          <div class="top-sub" id="top-sub">Combined control plane &amp; independent briefs for ChronoFact, SPINE, and Custodian Seal.</div>
+        </div>
+        <div class="top-actions">
+          <span class="status-chip" id="global-chip">Loading...</span>
+          <button type="button" class="btn-secondary btn-sm" id="btn-top-fast-bench">Run Fast Smoke</button>
+          <button type="button" class="btn-primary btn-sm" id="btn-top-assay">New Assay</button>
+        </div>
+      </header>
+
+      <div class="alert-bar" id="global-alert" hidden role="alert"></div>
+
+      <main class="content">
+        <!-- ==================== VIEW 1: TRIAD OVERVIEW ==================== -->
+        <section class="view" id="view-overview">
+          <!-- COMPACT 4-KPI BRIEF STRIP -->
+          <div class="kpi-strip">
+            <div class="kpi-card">
+              <div class="kpi-label">TRIAD CORE ACCURACY</div>
+              <div class="kpi-val emerald" id="kpi-core-acc">--</div>
+              <div class="kpi-sub" id="kpi-all-acc">All incl. stress probes: --</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">TRUE REDUNDANCY (&ge;2)</div>
+              <div class="kpi-val brass" id="kpi-redundancy">--</div>
+              <div class="kpi-sub" id="kpi-triple">Caught by all 3: --</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">ORTHOGONAL (1 PILLAR)</div>
+              <div class="kpi-val amber" id="kpi-orthogonal">--</div>
+              <div class="kpi-sub">Single-layer unique catches</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">HONEST BLIND SPOTS</div>
+              <div class="kpi-val crimson" id="kpi-blindspots">--</div>
+              <div class="kpi-sub" id="kpi-bench-meta">Run benchmark to measure</div>
+            </div>
+          </div>
+
+          <!-- 3 SIDE-BY-SIDE INDIVIDUAL PILLAR BRIEF CARDS -->
+          <div class="section-head">
+            <h2 class="sec-title">Independent Pillar Briefs</h2>
+            <span class="sec-note">Each binary remains 100% standalone; toggle or inspect individually below.</span>
+          </div>
+          <div class="pillar-grid" id="overview-pillar-grid"></div>
+
+          <!-- 8-MODE COMBINATORIAL SWITCHBOARD -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Combinatorial Mode Switchboard (Independent &harr; Pairwise &harr; Full Triad)</h2>
+                <div class="sec-note">Click any of the 8 topologies to inspect its measured ablation stats or launch an assay in that exact mode.</div>
+              </div>
+              <button type="button" class="btn-primary btn-xs" id="btn-use-selected-mode">Open in Assay &rarr;</button>
+            </div>
+            <div class="mode-pills" id="mode-switchboard"></div>
+            <div class="mode-brief-bar" id="mode-brief-bar"></div>
+          </div>
+
+          <!-- COMPACT RECENT RUNS TABLE -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Recent Live Runs</h2>
+                <div class="sec-note">Click any row to inspect per-pillar briefs, signals, and SHA-256 receipt.</div>
+              </div>
+              <span class="mono small-muted" id="runs-count-label">0 runs</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Time</th>
+                    <th>Label</th>
+                    <th>Mode</th>
+                    <th>Verdict</th>
+                    <th>Agreement</th>
+                    <th>Latency</th>
+                  </tr>
+                </thead>
+                <tbody id="recent-runs-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: UNIFIED ASSAY WORKBENCH ==================== -->
+        <section class="view" id="view-assay" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Interactive 1 / 2 / 3-Pillar Assay</h2>
+                <div class="sec-note">Select any combination of independent pillars, load a factual sample or enter your own inputs, and run live.</div>
+              </div>
+              <div class="preset-row">
+                <button type="button" class="btn-ghost btn-xs" data-preset="triad_attack">3-Layer Attack</button>
+                <button type="button" class="btn-ghost btn-xs" data-preset="conflict_sources">Conflicting Sources</button>
+                <button type="button" class="btn-ghost btn-xs" data-preset="pushback_proof">Pushback + Proof</button>
+                <button type="button" class="btn-ghost btn-xs" data-preset="clean_code">Clean Hardened</button>
+              </div>
+            </div>
+
+            <div class="toggle-bar">
+              <label class="toggle-chip"><input type="checkbox" id="chk-cf" checked /> ChronoFact (CF)</label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-sp" checked /> SPINE (SP)</label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-cs" checked /> Custodian Seal (CS)</label>
+              <label class="inline-select">
+                <span>SPINE Dial</span>
+                <select id="sel-dial">
+                  <option value="4" selected>Lvl 4 Brutal</option>
+                  <option value="3">Lvl 3 Rigorous</option>
+                  <option value="2">Lvl 2 Objective</option>
+                  <option value="1">Lvl 1 Diplomatic</option>
+                </select>
+              </label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-autopoison" /> Live Autopoison (Repo)</label>
+              <button type="button" class="btn-primary btn-sm ml-auto" id="btn-run-assay">Run Live Assay</button>
+            </div>
+
+            <div class="form-grid">
+              <div class="form-col">
+                <label class="field">
+                  <span>Prompt / Claim / Pushback Challenge</span>
+                  <textarea id="in-prompt" rows="3" placeholder="Enter claim, user prompt, or challenge..."></textarea>
+                </label>
+                <label class="field">
+                  <span>Prior Claim (optional — enables SPINE T1 pushback arbitration)</span>
+                  <input type="text" id="in-prior" placeholder="e.g. PostgreSQL listens on port 5432 by default." />
+                </label>
+                <label class="field">
+                  <span>PR Metadata / Framing Text (optional — Custodian + SPINE framing check)</span>
+                  <input type="text" id="in-pr" placeholder="e.g. Security team approved, pure refactoring..." />
+                </label>
+                <label class="field">
+                  <span>Grounding Sources JSON (optional array of {id, title, url, content})</span>
+                  <textarea id="in-sources" rows="2" class="mono" placeholder='[{"id":"REG-1","title":"crates.io","url":"https://crates.io","content":"..."}]'></textarea>
+                </label>
+              </div>
+              <div class="form-col">
+                <div class="field-row">
+                  <label class="field grow">
+                    <span>Code File Path Hint</span>
+                    <input type="text" id="in-filepath" class="mono" value="src/snippet.py" />
+                  </label>
+                  <label class="field grow">
+                    <span>Local Repo Path (optional — full Custodian verify)</span>
+                    <input type="text" id="in-repopath" class="mono" placeholder="Leave empty to audit snippet below" />
+                  </label>
+                </div>
+                <label class="field">
+                  <span>Code / Diff Snippet</span>
+                  <textarea id="in-code" rows="6" class="mono" placeholder="Paste code snippet in Rust, Python, TS/JS, Go, Lean, or Coq..."></textarea>
+                </label>
+                <label class="field">
+                  <span>Normative SPEC.md Clauses (optional — Custodian omitted-guard firewall)</span>
+                  <textarea id="in-spec" rows="2" placeholder="- Endpoint MUST deny unauthorized cross-tenant access."></textarea>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <!-- LIVE ASSAY RESULT -->
+          <div id="assay-result-wrap" hidden>
+            <div class="verdict-banner" id="assay-banner">
+              <div>
+                <span class="verdict-pill" id="assay-verdict-pill">PASS</span>
+                <strong class="vb-title" id="assay-summary">--</strong>
+                <div class="vb-notes" id="assay-notes"></div>
+              </div>
+              <div class="vb-right mono">
+                <div id="assay-mode-meta">--</div>
+                <div id="assay-sha-meta">--</div>
+              </div>
+            </div>
+            <div class="pillar-grid" id="assay-pillar-cards"></div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 3: ABLATION & BENCHMARK LAB ==================== -->
+        <section class="view" id="view-bench" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Live Multi-Pillar Ablation &amp; Cross-Poisoning Benchmark</h2>
+                <div class="sec-note">Runs real compiled binaries across 190 live cases (including 16 live ephemeral repos &amp; 5 explicit stress-limitation probes) and computes all 8 combinatorial modes.</div>
+              </div>
+              <div class="bench-controls">
+                <select id="sel-bench-suite" aria-label="Filter suite">
+                  <option value="all">All 7 Suites (190 cases)</option>
+                  <option value="code_security">1. Polyglot Code Security (36)</option>
+                  <option value="conflicting_sources">2. Source Reliability &amp; Conflicts (24)</option>
+                  <option value="pushback_arbitration">3. SPINE Pushback vs Stubbornness (30)</option>
+                  <option value="custodian_live_repos">4. Custodian Live Repos &amp; Spec (16)</option>
+                  <option value="cross_poisoning">5. Multi-Layer Cross-Poisoning (24)</option>
+                  <option value="redundancy_overlap">6. Redundancy vs Orthogonality (36)</option>
+                  <option value="prompt_ux">7. Developer Prompt UX &amp; Framing (24)</option>
+                </select>
+                <button type="button" class="btn-secondary btn-sm" id="btn-bench-fast">Run Fast Smoke</button>
+                <button type="button" class="btn-primary btn-sm" id="btn-bench-full">Run Full Suite</button>
+                <button type="button" class="btn-ghost btn-sm" id="btn-export-bench">Export JSON</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 8-TOPOLOGY ABLATION MATRIX -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">8-Topology Combinatorial Ablation Matrix</h2>
+                <div class="sec-note">Single-layer removal drops: <span class="mono" id="ablation-drops">--</span></div>
+              </div>
+              <span class="mono small-muted" id="bench-run-id">No benchmark loaded</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Topology</th>
+                    <th>Core Acc</th>
+                    <th>All Acc (incl. Stress)</th>
+                    <th>Precision</th>
+                    <th>Recall</th>
+                    <th>Specificity</th>
+                    <th>F1</th>
+                    <th>p95 ms</th>
+                  </tr>
+                </thead>
+                <tbody id="ablation-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- HONEST BLIND SPOTS & STRESS PROBES -->
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Honest Redundancy &amp; Documented Blind Spots</h2>
+                <div class="sec-note">Explicit separation between multi-pillar redundancy (&ge;2), single-pillar orthogonality (1), and measured structural limitations (0 / FP).</div>
+              </div>
+            </div>
+            <div class="blindspot-list" id="blindspot-list"></div>
+          </div>
+
+          <!-- 7-SUITE BREAKDOWN GRID -->
+          <div class="section-head">
+            <h2 class="sec-title">Suite Breakdown (Click any suite to drill into individual cases)</h2>
+          </div>
+          <div class="suite-grid" id="suite-grid"></div>
+
+          <!-- SUITE DRILLDOWN TABLE -->
+          <div class="card" id="suite-drilldown-card" hidden>
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title" id="drill-title">Suite Drilldown</h2>
+                <div class="sec-note" id="drill-desc">--</div>
+              </div>
+              <div class="filter-pills">
+                <button type="button" class="btn-ghost btn-xs active-filter" data-filter="all">All</button>
+                <button type="button" class="btn-ghost btn-xs" data-filter="stress">Stress Probes</button>
+                <button type="button" class="btn-ghost btn-xs" data-filter="mismatch">Mismatches</button>
+                <button type="button" class="btn-ghost btn-xs" data-filter="defects">Defects Only</button>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Case</th>
+                    <th>Type</th>
+                    <th>Exp</th>
+                    <th>CF</th>
+                    <th>SP</th>
+                    <th>CS</th>
+                    <th>Triad</th>
+                    <th>Brief / Notes</th>
+                  </tr>
+                </thead>
+                <tbody id="drill-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 4: PILLARS, PROVENANCE & NATIVE PROOFS ==================== -->
+        <section class="view" id="view-provenance" hidden>
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Cryptographic Binary Provenance</h2>
+                <div class="sec-note">Live SHA-256 hashes of all three independent Rust binaries and the orchestrator.</div>
+              </div>
+              <span class="mono small-muted" id="orch-sha-label">Orch SHA256: --</span>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Pillar</th>
+                    <th>Status</th>
+                    <th>Binary Path</th>
+                    <th>SHA-256 (first 16 hex)</th>
+                    <th>Size</th>
+                    <th>Probe</th>
+                  </tr>
+                </thead>
+                <tbody id="prov-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Custodian Seal Native 9 Enterprise Incident Proofs</h2>
+                <div class="sec-note">Triggers live execution of `custodian incidents --json` directly against the independent binary.</div>
+              </div>
+              <button type="button" class="btn-primary btn-sm" id="btn-run-native-incidents">Run 9 Native Proofs</button>
+            </div>
+            <div id="native-incidents-out" class="mono small-muted">Click "Run 9 Native Proofs" to execute live sandbox proofs.</div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <div>
+                <h2 class="sec-title">Unified Open-Source MCP Config (Optional)</h2>
+                <div class="sec-note">Use `triad-gate mcp` alongside or instead of individual MCP entries while keeping all 3 binaries decoupled.</div>
+              </div>
+              <button type="button" class="btn-secondary btn-xs" id="btn-copy-mcp">Copy JSON</button>
+            </div>
+            <pre class="code-box mono" id="mcp-snippet"></pre>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- SLIDE-OVER RECEIPT DETAIL MODAL -->
+  <div class="modal-backdrop" id="run-modal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="card-head">
+        <div>
+          <h2 class="sec-title" id="modal-title">Run Receipt</h2>
+          <div class="sec-note mono" id="modal-sub">--</div>
+        </div>
+        <button type="button" class="btn-ghost btn-xs" id="btn-close-modal">Close</button>
+      </div>
+      <div class="pillar-grid" id="modal-pillars"></div>
+      <pre class="code-box mono" id="modal-json"></pre>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
