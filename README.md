@@ -1,4 +1,4 @@
-# Triad Gate — Zero-Coupling Verification Orchestrator & Control Plane
+# Triad Gate: Zero-Coupling Verification Orchestrator & Control Plane
 
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 [![Rust](https://img.shields.io/badge/Rust-2021%20%7C%20forbid(unsafe__code)-9A7B3E.svg)](Cargo.toml)
@@ -7,9 +7,9 @@
 
 **Triad Gate** (`triad-gate`) is a standalone, single-binary, `#![forbid(unsafe_code)]` Rust orchestration layer, 8-topology ablation & cross-poisoning benchmark harness, and unified local Control Plane GUI for three completely independent AI verification pillars:
 
-1. **[Project ChronoFact (`CF`)](https://github.com/ModernOps888/chronofact)** — Temporal horizon grounding, 3-tier authoritative conflicting-source claim verification, and static code invariants.
-2. **[Project SPINE (`SP`)](https://github.com/ModernOps888/spine)** — 33-vertebrae anti-sycophancy firewall, grounded pushback arbitration (defending sound invariants while conceding to verified diagnostics/standards), and adversarial red-teaming.
-3. **[Custodian Seal (`CS`)](https://github.com/ModernOps888/custodian-seal)** — Hermetic sandboxes, AST sleeper-bug autopoisoning, comment-immune `BlindSpotEval` oracle auditing, clean-room `SPEC.md` omitted-guard checks, and Ed25519 certificates.
+1. **[Project ChronoFact (`CF`)](https://github.com/ModernOps888/chronofact)**: Temporal horizon grounding, 3-tier authoritative conflicting-source claim verification, and static code invariants.
+2. **[Project SPINE (`SP`)](https://github.com/ModernOps888/spine)**: 33-vertebrae anti-sycophancy firewall, grounded pushback arbitration (defending sound invariants while conceding to verified diagnostics/standards), and adversarial red-teaming.
+3. **[Custodian Seal (`CS`)](https://github.com/ModernOps888/custodian-seal)**: Hermetic sandboxes, AST sleeper-bug autopoisoning, comment-immune `BlindSpotEval` oracle auditing, clean-room `SPEC.md` omitted-guard checks, and Ed25519 certificates.
 
 All three tools remain **100% decoupled** (zero crate dependencies between them). Triad Gate communicates with whichever subset of binaries you have installed exclusively over their public **MCP JSON-RPC 2.0 stdio** and CLI contracts.
 
@@ -31,10 +31,10 @@ flowchart LR
 
 - **Fail-Closed Severity Ordering:** `BLOCK > REVISE > HUMAN_REVIEW > PASS` across enabled pillars.
 - **Explicit Evidence Provenance Tiers:**
-  1. `SandboxedExecutionProof` (Tier 4 — live compiler/test/mutation execution inside isolated workspaces)
-  2. `OfficialRegistryOrPolicy` (Tier 3 — official package registries, EOL feeds, deterministic security rules)
-  3. `BehavioralHeuristic` (Tier 2 — lexical/structural framing & sycophancy audit)
-  4. `UnverifiedWeb` (Tier 1 — unverified prose snippets)
+  1. `SandboxedExecutionProof` (Tier 4: live compiler/test/mutation execution inside isolated workspaces)
+  2. `OfficialRegistryOrPolicy` (Tier 3: official package registries, EOL feeds, deterministic security rules)
+  3. `BehavioralHeuristic` (Tier 2: lexical/structural framing & sycophancy audit)
+  4. `UnverifiedWeb` (Tier 1: unverified prose snippets)
 - **Cross-Pillar Compensation:** When a text-only behavioural verifier is challenged with a realistic-looking forged Rust compiler diagnostic (`error[E0308]` / `error[E0382]`), Triad Gate's Custodian adapter executes an isolated `rustc --emit=metadata` falsification probe (`SandboxedExecutionProof`) to expose fabricated compiler traces automatically.
 
 ---

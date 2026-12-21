@@ -1,4 +1,4 @@
-/* Triad Gate — Pure DOM Control Plane Client (Zero innerHTML, Strict CSP 'self') */
+/* Triad Gate: Pure DOM Control Plane Client (Zero innerHTML, Strict CSP 'self') */
 (() => {
   "use strict";
 
