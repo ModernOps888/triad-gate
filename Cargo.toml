@@ -1,6 +1,6 @@
 [package]
 name = "triad-gate"
-version = "0.1.0"
+version = "0.1.1"
 edition = "2021"
 license = "Apache-2.0"
 authors = ["Bart Chmiel <ModernOps888>"]
@@ -30,3 +30,18 @@ tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "time",
 
 [dev-dependencies]
 proptest = "1"
+
+[profile.dev]
+debug = "line-tables-only"
+strip = "none"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.test]
+debug = "line-tables-only"
+
+[profile.release]
+strip = "symbols"
+lto = "thin"
+codegen-units = 1
