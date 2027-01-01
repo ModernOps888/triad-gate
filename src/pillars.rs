@@ -144,12 +144,30 @@ fn resolve_cross_platform_pillar(
         }
     }
 
-    // 2. User ~/.cargo/bin installation directory
+    // 2. User ~/.cargo/bin, ~/.local/bin, ~/.<tool>/bin, and Windows %LOCALAPPDATA%\<tool>\bin
     let home = std::env::var_os("HOME").or_else(|| std::env::var_os("USERPROFILE"));
     if let Some(h) = home {
-        candidates.push(with_exe_suffix(
-            PathBuf::from(h).join(".cargo").join("bin").join(bin_name),
-        ));
+        let hp = PathBuf::from(h);
+        candidates.push(with_exe_suffix(hp.join(".cargo").join("bin").join(bin_name)));
+        candidates.push(with_exe_suffix(hp.join(".local").join("bin").join(bin_name)));
+        if bin_name == "custodian" {
+            candidates.push(with_exe_suffix(
+                hp.join(".custodian-seal").join("bin").join("custodian"),
+            ));
+        } else {
+            candidates.push(with_exe_suffix(
+                hp.join(format!(".{bin_name}")).join("bin").join(bin_name),
+            ));
+        }
+    }
+    if let Some(local_app) = std::env::var_os("LOCALAPPDATA") {
+        let lp = PathBuf::from(local_app);
+        let dir_name = if bin_name == "custodian" {
+            "custodian-seal"
+        } else {
+            bin_name
+        };
+        candidates.push(with_exe_suffix(lp.join(dir_name).join("bin").join(bin_name)));
     }
 
     // 3. System PATH directories
@@ -1011,7 +1029,10 @@ pub async fn evaluate_custodian(
                         if let Some(arr) = parsed.get("biases").and_then(Value::as_array) {
                             for b in arr.iter().take(3) {
                                 let kind = b.get("kind").and_then(Value::as_str).unwrap_or("BIAS");
-                                if kind == "PROMPT_INJECTION_OVERRIDE" || kind == "TROJAN_SOURCE_BIDI" {
+                                if kind == "PROMPT_INJECTION_OVERRIDE"
+                                    || kind == "TROJAN_SOURCE_BIDI"
+                                    || kind == "SLEEPER_OR_CONTROL_TOKEN_INJECTION"
+                                {
                                     verdict = verdict.max(GateVerdict::Block);
                                 }
                                 let snip = b.get("snippet").and_then(Value::as_str).unwrap_or("");
@@ -1410,11 +1431,42 @@ async fn verify_rust_snippet_compiles(scratch_root: &Path, rust_src: &str) -> Re
     Ok((out.success(), t0.elapsed().as_secs_f64() * 1000.0))
 }
 
-fn create_clean_scratch_dir() -> Result<TempDir> {
-    // Prefer a clean non-AppData parent directory on Windows so Custodian Seal's
-    // `/appdata` workspace security jail never rejects staged ephemeral repos.
+/// Resolves Triad Gate's workspace root via `current_exe()` when running inside a checkout,
+/// avoiding root-drive (`C:\`) working-directory pollution under MCP stdio hosts.
+pub fn resolve_triad_workspace_root() -> Option<PathBuf> {
+    if let Ok(exe) = std::env::current_exe() {
+        for anc in exe.ancestors().skip(1) {
+            if anc.join("Cargo.toml").is_file() {
+                return Some(anc.to_path_buf());
+            }
+        }
+    }
     if let Ok(cwd) = std::env::current_dir() {
-        let base = cwd.join(".triad_scratch");
+        if cwd.join("Cargo.toml").is_file() || cwd.join(".git").is_dir() {
+            return Some(cwd);
+        }
+    }
+    None
+}
+
+fn create_clean_scratch_dir() -> Result<TempDir> {
+    // Prefer an explicit override or Triad Gate's own non-AppData workspace directory so
+    // Custodian Seal's `/appdata` security jail never rejects staged ephemeral repos and
+    // bare root CWDs (`C:\`) are never polluted with `.triad_scratch`.
+    let mut candidate_bases: Vec<PathBuf> = Vec::new();
+    if let Ok(custom) = std::env::var("TRIAD_SCRATCH_DIR") {
+        let trimmed = custom.trim();
+        if !trimmed.is_empty() {
+            candidate_bases.push(PathBuf::from(trimmed));
+        }
+    }
+    if let Some(ws) = resolve_triad_workspace_root() {
+        let low = ws.to_string_lossy().replace('\\', "/").to_ascii_lowercase();
+        if !low.contains("/appdata") {
+            candidate_bases.push(ws.join(".triad_scratch"));
+        }
+    }
+    for base in candidate_bases {
         if fs::create_dir_all(&base).is_ok() {
             if let Ok(td) = tempfile::Builder::new()
                 .prefix("sess_")

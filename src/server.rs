@@ -87,7 +87,7 @@ impl ServerState {
     }
 
     async fn record_run(&self, mut receipt: AssayReceipt) {
-        // Scrub user-controlled string fields before persisting to memory or JSONL ledger
+        // Scrub user-controlled and pillar-echoed string fields before persisting to memory or JSONL ledger
         receipt.label = redact_secrets(&receipt.label);
         receipt.summary = redact_secrets(&receipt.summary);
         receipt.arbitration_notes = receipt
@@ -95,6 +95,11 @@ impl ServerState {
             .into_iter()
             .map(|n| redact_secrets(&n))
             .collect();
+        for p in &mut receipt.pillars {
+            p.brief = redact_secrets(&p.brief);
+            p.signals = p.signals.iter().map(|s| redact_secrets(s)).collect();
+            p.error = p.error.as_ref().map(|e| redact_secrets(e));
+        }
 
         let mut runs = self.runs.write().await;
         runs.push(receipt.clone());
@@ -333,14 +338,92 @@ async fn api_runs(State(state): State<ServerState>) -> Json<Value> {
     Json(json!({ "count": rev.len(), "runs": rev }))
 }
 
+fn lexical_collapse_slashes(raw: &str) -> String {
+    let mut s = raw.trim().replace('\\', "/");
+    if let Some(stripped) = s.strip_prefix("//?/UNC/") {
+        s = format!("//{stripped}");
+    } else if let Some(stripped) = s.strip_prefix("//?/") {
+        s = stripped.to_string();
+    }
+    let has_leading_double = s.starts_with("//");
+    let has_leading_single = !has_leading_double && s.starts_with('/');
+    let mut parts: Vec<&str> = Vec::new();
+    for seg in s.split('/') {
+        if seg.is_empty() || seg == "." {
+            continue;
+        }
+        if seg == ".." {
+            let can_pop = match parts.last() {
+                None => false,
+                Some(last) if parts.len() == 1 && last.ends_with(':') => false,
+                Some(_) => true,
+            };
+            if can_pop {
+                parts.pop();
+            }
+            continue;
+        }
+        parts.push(seg);
+    }
+    let joined = parts.join("/");
+    let rebuilt = if has_leading_double {
+        format!("//{joined}")
+    } else if has_leading_single {
+        format!("/{joined}")
+    } else {
+        joined
+    };
+    rebuilt.trim_end_matches('/').to_ascii_lowercase()
+}
+
+fn canonical_normalize_for_policy(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+    let input_path = Path::new(trimmed);
+    let mut existing = input_path.to_path_buf();
+    let mut tail_parts: Vec<String> = Vec::new();
+    loop {
+        if let Ok(canon) = fs::canonicalize(&existing) {
+            let mut full = canon;
+            for part in tail_parts.iter().rev() {
+                full.push(part);
+            }
+            return Some(lexical_collapse_slashes(&full.to_string_lossy()));
+        }
+        if let Some(name) = existing.file_name() {
+            tail_parts.push(name.to_string_lossy().into_owned());
+            if !existing.pop() {
+                return None;
+            }
+        } else {
+            return None;
+        }
+    }
+}
+
+fn candidate_policy_forms(raw: &str) -> Vec<String> {
+    let mut forms = Vec::new();
+    let lex = lexical_collapse_slashes(raw);
+    if !lex.is_empty() {
+        forms.push(lex);
+    }
+    if let Some(canon) = canonical_normalize_for_policy(raw) {
+        if !canon.is_empty() && !forms.contains(&canon) {
+            forms.push(canon);
+        }
+    }
+    forms
+}
+
 /// Denies verification of sensitive OS roots, credential directories, and operator-configured
-/// `TRIAD_DENIED_PATHS` prefixes over the HTTP API.
+/// `TRIAD_DENIED_PATHS` prefixes across HTTP, CLI, and MCP entry points.
 pub fn is_forbidden_repo_path(raw: &str) -> bool {
-    let norm = raw
-        .trim()
-        .replace('\\', "/")
-        .trim_end_matches('/')
-        .to_ascii_lowercase();
+    let forms = candidate_policy_forms(raw);
+    if forms.is_empty() {
+        return false;
+    }
     let system_prefixes = [
         "c:/windows",
         "c:/program files",
@@ -353,26 +436,6 @@ pub fn is_forbidden_repo_path(raw: &str) -> bool {
         "/boot",
         "/var/run",
     ];
-    if system_prefixes
-        .iter()
-        .any(|p| norm == *p || norm.starts_with(&format!("{p}/")))
-    {
-        return true;
-    }
-
-    if let Ok(extra) = std::env::var("TRIAD_DENIED_PATHS") {
-        for entry in extra.split([';', ',']) {
-            let p = entry
-                .trim()
-                .replace('\\', "/")
-                .trim_end_matches('/')
-                .to_ascii_lowercase();
-            if !p.is_empty() && (norm == p || norm.starts_with(&format!("{p}/"))) {
-                return true;
-            }
-        }
-    }
-
     let forbidden_segments = [
         "/.ssh",
         "/.aws",
@@ -383,7 +446,27 @@ pub fn is_forbidden_repo_path(raw: &str) -> bool {
         "/.config/gcloud",
         "/appdata",
     ];
-    forbidden_segments.iter().any(|seg| norm.contains(seg))
+
+    let mut denied_prefixes: Vec<String> = Vec::new();
+    if let Ok(extra) = std::env::var("TRIAD_DENIED_PATHS") {
+        for entry in extra.split([';', ',']) {
+            for p in candidate_policy_forms(entry) {
+                if !denied_prefixes.contains(&p) {
+                    denied_prefixes.push(p);
+                }
+            }
+        }
+    }
+
+    forms.iter().any(|norm| {
+        system_prefixes
+            .iter()
+            .any(|p| norm == *p || norm.starts_with(&format!("{p}/")))
+            || denied_prefixes
+                .iter()
+                .any(|p| norm == p || norm.starts_with(&format!("{p}/")))
+            || forbidden_segments.iter().any(|seg| norm.contains(seg))
+    })
 }
 
 async fn api_assay(

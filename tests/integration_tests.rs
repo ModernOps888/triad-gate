@@ -444,9 +444,37 @@ fn rust_statement_extractor_handles_bare_and_backticked_claims() {
     assert!(extract_rust_statement_from_claim("PostgreSQL listens on port 5432 by default.").is_none());
 
     assert!(is_forbidden_repo_path("C:\\Windows\\System32"));
+    assert!(is_forbidden_repo_path("C:\\triad-gate\\..\\Windows\\System32"));
     assert!(is_forbidden_repo_path("/etc/shadow"));
+    assert!(is_forbidden_repo_path("/tmp/safe/../../etc/shadow"));
     assert!(is_forbidden_repo_path("/home/dev/.ssh/id_ed25519"));
     assert!(!is_forbidden_repo_path("/tmp/clean_demo_repo"));
+}
+
+#[tokio::test]
+async fn standalone_assay_enforces_canonical_denied_repo_paths() {
+    let temp = TempDir::new().expect("tempdir");
+    let denied_dir = temp.path().join("restricted_vault");
+    let sibling_dir = temp.path().join("public_sibling");
+    std::fs::create_dir_all(&denied_dir).expect("create denied");
+    std::fs::create_dir_all(&sibling_dir).expect("create sibling");
+
+    let traversal = format!("{}\\..\\restricted_vault", sibling_dir.display());
+    std::env::set_var("TRIAD_DENIED_PATHS", denied_dir.display().to_string());
+    assert!(
+        is_forbidden_repo_path(&traversal),
+        "Parent-directory traversal into TRIAD_DENIED_PATHS must be blocked"
+    );
+
+    let req = AssayRequest {
+        label: "Traversal Probe".into(),
+        mode: TriadMode::NONE,
+        repo_path: Some(traversal),
+        ..AssayRequest::default()
+    };
+    let res = run_standalone_assay(&PillarPaths::discover(), &req).await;
+    std::env::remove_var("TRIAD_DENIED_PATHS");
+    assert!(res.is_err(), "run_standalone_assay must reject traversed denied repo_path");
 }
 
 #[tokio::test]

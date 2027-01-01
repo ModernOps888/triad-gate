@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use triad_gate::benchmark::{run_benchmark_suite, save_benchmark_report};
 use triad_gate::mcp_server::serve_mcp_stdio;
 use triad_gate::orchestrator::run_standalone_assay;
-use triad_gate::pillars::{probe_all_pillars, PillarPaths};
+use triad_gate::pillars::{probe_all_pillars, resolve_triad_workspace_root, PillarPaths};
 use triad_gate::server::serve_dashboard;
 use triad_gate::types::{AssayRequest, TriadMode};
 
@@ -18,8 +18,8 @@ use triad_gate::types::{AssayRequest, TriadMode};
 )]
 struct Cli {
     /// Directory for persisted run ledger and latest benchmark receipts.
-    #[arg(long, default_value = "results")]
-    data_dir: PathBuf,
+    #[arg(long)]
+    data_dir: Option<PathBuf>,
 
     #[command(subcommand)]
     command: Commands,
@@ -79,10 +79,21 @@ enum Commands {
 async fn main() -> Result<()> {
     let cli = Cli::parse();
     let paths = PillarPaths::discover();
+    let data_dir = cli
+        .data_dir
+        .or_else(|| {
+            std::env::var("TRIAD_DATA_DIR")
+                .ok()
+                .map(|s| s.trim().to_string())
+                .filter(|s| !s.is_empty())
+                .map(PathBuf::from)
+        })
+        .or_else(|| resolve_triad_workspace_root().map(|ws| ws.join("results")))
+        .unwrap_or_else(|| PathBuf::from("results"));
 
     match cli.command {
         Commands::Serve { port } => {
-            serve_dashboard(paths, cli.data_dir, port).await?;
+            serve_dashboard(paths, data_dir, port).await?;
         }
         Commands::Status { json: as_json } => {
             let info = probe_all_pillars(&paths).await;
@@ -114,7 +125,7 @@ async fn main() -> Result<()> {
             );
             let report = run_benchmark_suite(&paths, &profile, suite.as_deref()).await?;
 
-            let latest_path = cli.data_dir.join("latest_benchmark.json");
+            let latest_path = data_dir.join("latest_benchmark.json");
             save_benchmark_report(&report, &latest_path)?;
             if let Some(ref custom_out) = out {
                 save_benchmark_report(&report, custom_out)?;
@@ -228,7 +239,7 @@ async fn main() -> Result<()> {
             println!("{}", serde_json::to_string_pretty(&receipt)?);
         }
         Commands::Mcp => {
-            serve_mcp_stdio(paths, cli.data_dir).await?;
+            serve_mcp_stdio(paths, data_dir).await?;
         }
     }
 

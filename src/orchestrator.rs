@@ -219,12 +219,22 @@ pub async fn run_assay_in_session(
 
 /// Spawns an isolated one-shot session for a single interactive assay and shuts down cleanly.
 pub async fn run_standalone_assay(paths: &PillarPaths, req: &AssayRequest) -> Result<AssayReceipt> {
-    let extra_root = req
+    let extra_root = match req
         .repo_path
         .as_deref()
         .map(str::trim)
         .filter(|s| !s.is_empty())
-        .map(Path::new);
+    {
+        Some(rp) => {
+            if crate::server::is_forbidden_repo_path(rp) {
+                return Err(anyhow::anyhow!(
+                    "Repository path blocked by workspace exclusion policy"
+                ));
+            }
+            Some(Path::new(rp))
+        }
+        None => None,
+    };
     let mut session = IsolatedTriadSession::start(
         paths,
         req.mode.chronofact,
